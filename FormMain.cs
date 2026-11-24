@@ -1,0 +1,111 @@
+using System.Diagnostics;
+using System.Text.Json;
+using SportWinFormsApp1.Data;
+using SportWinFormsApp1.Models;
+using SportWinFormsApp1.Models.Activity;
+using SportWinFormsApp1.Services;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+
+namespace SportWinFormsApp1
+{
+    public partial class FormMain : Form
+    {
+        private readonly WorkoutService _workoutService;
+        public FormMain(WorkoutService workoutService)
+        {
+            InitializeComponent();
+
+            _workoutService=workoutService;
+          
+           
+            LoadWorkouts();
+        }
+        private void LoadWorkouts()
+        {
+            workoutBindingSource.DataSource = _workoutService.GetAll();
+        }
+
+        private void открытьФайлToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (openFileDialog1.ShowDialog() == DialogResult.OK)
+            {
+                var fileName = openFileDialog1.FileName;
+                try
+                {
+                    var content = File.ReadAllText(fileName);
+
+                    var data = JsonSerializer.Deserialize<ActivityModel>(content);
+
+                    if (data == null || data.DeviceLog == null)
+                    {
+                        MessageBox.Show("Пустой файл");
+                    }
+
+                    //...
+                    var header = data.DeviceLog.Header;
+
+
+                    _workoutService.Add(new Workout
+                    {
+                        FileName = Path.GetFileName(fileName),
+                        Distance = header.Distance,
+                        Time = header.DateTime
+                    });
+
+                    LoadWorkouts();
+
+                    //listBox1.Items.Add($"Имя файла: {Path.GetFileName(fileName)}");
+                    //listBox1.Items.Add($"Дистанция: {data.DeviceLog.Header.Distance}");
+                    //listBox1.Items.Add($"Время тренировки: {data.DeviceLog.Header.DateTime.ToString("dd.MM.yyyy HH:mm:ss")}");
+
+
+                    //dataGridView1.DataSource = data.DeviceLog.Windows.Select(x => new WindowData
+                    //{
+                    //    Duration = x.Window.Duration,
+                    //    Distance = x.Window.Distance,
+                    //    AvgSpeed = x.Window.Speed.FirstOrDefault()?.Avg ?? 0,
+                    //    MaxSpeed = x.Window.Speed.FirstOrDefault()?.Max ?? 0,
+                    //    MinSpeed = x.Window.Speed.FirstOrDefault()?.Min ?? 0,
+
+                    //}).ToList();
+
+
+                }
+
+
+
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Некорректный файл ({ex.Message})");
+                }
+
+               
+
+               
+
+                var i = 0;
+
+
+            }
+        }
+
+        private void dataGridView2_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            var workoutId = (int)dataGridView2.Rows[e.RowIndex].Cells[0].Value;
+
+            var workout = _workoutService.GetById(workoutId);
+
+
+            if(workout != null)
+            {
+                listBox1.Items.Clear();
+                listBox1.Items.Add($"Имя файла: {workout.FileName}");
+                listBox1.Items.Add($"Дистанция: {workout.Distance}");
+                listBox1.Items.Add($"Время тренировки: {workout.Time.ToString("dd.MM.yyyy HH:mm:ss")}");
+
+            }
+        }
+      
+
+    }
+}
