@@ -26,7 +26,9 @@ namespace SportWinFormsApp1
             services.AddDbContext<WorkoutContext>(options =>
                 options.UseSqlite("Data Source=workouts.db"));
 
-            services.AddTransient<WorkoutService>();
+            //services.AddTransient<WorkoutService>();
+
+            services.AddTransient(typeof(Service<>));
             services.AddTransient<FormMain>();
 
             using var serviceProvider = services.BuildServiceProvider();

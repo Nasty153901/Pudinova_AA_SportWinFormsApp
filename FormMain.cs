@@ -10,19 +10,27 @@ namespace SportWinFormsApp1
 {
     public partial class FormMain : Form
     {
-        private readonly WorkoutService _workoutService;
-        public FormMain(WorkoutService workoutService)
+        private readonly Service<Workout> _workoutService;
+        private readonly Service<WorkoutInterval> _workoutIntervalService;
+
+        public FormMain(Service<Workout> workoutService, Service<WorkoutInterval> workoutIntervalService)
         {
             InitializeComponent();
 
             _workoutService=workoutService;
-          
-           
+
+            _workoutIntervalService = workoutIntervalService;
+
+
             LoadWorkouts();
         }
         private void LoadWorkouts()
         {
             workoutBindingSource.DataSource = _workoutService.GetAll();
+        }
+        private void LoadWorkoutIntervals(int workoutId)
+        {
+            windowDataBindingSource.DataSource = _workoutIntervalService.Get(x => x.WorkoutId == workoutId);
         }
 
         private void открытьФайлToolStripMenuItem_Click(object sender, EventArgs e)
@@ -45,14 +53,33 @@ namespace SportWinFormsApp1
                     var header = data.DeviceLog.Header;
 
 
-                    _workoutService.Add(new Workout
+                   var workout = _workoutService.Add(new Workout
                     {
                         FileName = Path.GetFileName(fileName),
                         Distance = header.Distance,
                         Time = header.DateTime
                     });
 
+                    var workoutIntervals = data.DeviceLog.Windows.Select(x => new WorkoutInterval
+                    {
+                        WorkoutId= workout.Id,
+                        Duration = x.Window.Duration,
+                        Distance = x.Window.Distance,
+                        AvgSpeed = x.Window.Speed.FirstOrDefault()?.Avg ?? 0,
+                        MaxSpeed = x.Window.Speed.FirstOrDefault()?.Max ?? 0,
+                        MinSpeed = x.Window.Speed.FirstOrDefault()?.Min ?? 0,
+
+                    }).ToList();
+
+                    foreach (var interval in workoutIntervals)
+                    {
+                        _workoutIntervalService.Add(interval);
+                    }
+
                     LoadWorkouts();
+                    LoadWorkoutIntervals(workout.Id);
+
+
 
                     //listBox1.Items.Add($"Имя файла: {Path.GetFileName(fileName)}");
                     //listBox1.Items.Add($"Дистанция: {data.DeviceLog.Header.Distance}");
@@ -102,8 +129,11 @@ namespace SportWinFormsApp1
                 listBox1.Items.Add($"Имя файла: {workout.FileName}");
                 listBox1.Items.Add($"Дистанция: {workout.Distance}");
                 listBox1.Items.Add($"Время тренировки: {workout.Time.ToString("dd.MM.yyyy HH:mm:ss")}");
-
+                
             }
+
+            LoadWorkoutIntervals(workoutId);
+                
         }
       
 
